@@ -1,0 +1,75 @@
+{
+  "checked_at": "2026-12-02T15:58:59",
+  "file": "input\\data\\orders.csv",
+  "rows": 8238,
+  "columns": [
+    "order_id",
+    "customer_id",
+    "order_ts",
+    "status",
+    "campaign_code",
+    "ref_order_id"
+  ],
+  "key_dup": 0,
+  "cols": {
+    "order_id": {
+      "null": 0,
+      "unique": 8238
+    },
+    "customer_id": {
+      "null": 0,
+      "unique": 8238
+    },
+    "order_ts": {
+      "null": 0,
+      "unique": 8238
+    },
+    "status": {
+      "null": 0,
+      "unique": 2
+    },
+    "campaign_code": {
+      "null": 7027,
+      "unique": 1
+    },
+    "ref_order_id": {
+      "null": 8237,
+      "unique": 1
+    }
+  },
+  "categorical": {
+    "status": {
+      "delivered": 7636,
+      "canceled": 602
+    },
+    "campaign_code": {
+      "(빈칸)": 7027,
+      "FALL_FIRST": 1211
+    },
+    "ref_order_id": {
+      "(빈칸)": 8237,
+      "O110065": 1
+    }
+  },
+  "monthly": {
+    "order_ts": {
+      "2026-06": 812,
+      "2026-07": 1287,
+      "2026-08": 1546,
+      "2026-09": 2719,
+      "2026-10": 1874
+    }
+  },
+  "links": {
+    "order_id->order_items.order_id": 0,
+    "customer_id->customers.customer_id": 0,
+    "ref_order_id->orders.order_id": 0
+  },
+  "valid_orders": 7635,
+  "rules": {
+    "`status` 값은 canceled, delivered 중 하나": 0,
+    "C 취소 전표에는 `ref_order_id`가 있다": 0,
+    "`ref_order_id`는 C 취소 전표에만 있다": 0,
+    "`ref_order_id`가 가리키는 원 주문이 있다": 0
+  }
+}
