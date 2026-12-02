@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>모두마켓 재구매 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f4f2;
+  --surface: #ffffff;
+  --border: #e4e4e0;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #ececec;
+  --s-total: #257de0;     /* 전체 */
+  --s-coupon: #f47230;    /* FALL_FIRST */
+  --s-nocoupon: #00b894;  /* 쿠폰 없음 */
+  --m-aug: #84b9f3;       /* 8월 (순서형 밝은 단계) */
+  --m-sep: #1b64be;       /* 9월 (순서형 진한 단계) */
+  --callout-bg: #fff4ec;
+  --callout-border: #f47230;
+  --good: #006c10;
+  --bad: #c62f30;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #111111; --surface: #191919; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+    --s-total: #338ced; --s-coupon: #e76624; --s-nocoupon: #00a888;
+    --m-aug: #519ced; --m-sep: #1757ac;
+    --callout-bg: #2a1d15; --callout-border: #e76624;
+    --good: #0aac23; --bad: #eb6263;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface: #191919; --border: #2e2e2e;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+  --s-total: #338ced; --s-coupon: #e76624; --s-nocoupon: #00a888;
+  --m-aug: #519ced; --m-sep: #1757ac;
+  --callout-bg: #2a1d15; --callout-border: #e76624;
+  --good: #0aac23; --bad: #eb6263;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  background: var(--bg); color: var(--text-primary); line-height: 1.5;
+}
+.wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 40px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+h1 { font-size: 22px; font-weight: 700; }
+.sub { font-size: 13px; color: var(--text-secondary); }
+.filters { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-secondary); }
+select { font: inherit; color: var(--text-primary); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+.callout { background: var(--callout-bg); border-left: 4px solid var(--callout-border); border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; font-size: 15px; }
+.callout b { font-weight: 700; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+.kpi-label { font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.kpi-value { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi-note { font-size: 12px; color: var(--text-secondary); }
+.kpi-note .down { color: var(--bad); font-weight: 600; }
+.kpi-note .flat { color: var(--text-secondary); font-weight: 600; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 12px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+.card .desc { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+.chart-box { position: relative; height: 260px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.legend span { display: flex; align-items: center; gap: 5px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; cursor: pointer; user-select: none; }
+th:hover { color: var(--text-primary); }
+.notes { font-size: 12px; color: var(--text-secondary); margin-top: 16px; }
+.notes li { margin-left: 18px; }
+@media print { .filters { display: none; } .card { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>모두마켓 신규 고객 30일 재구매</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="filters">
+      <label for="f-channel">가입 경로</label>
+      <select id="f-channel"><option value="all">전체</option></select>
+    </div>
+  </header>
+
+  <div class="callout" id="callout"></div>
+
+  <section class="kpis">
+    <div class="card"><div class="kpi-label">8월 첫구매 고객 재구매율</div><div class="kpi-value" id="k-aug">–</div><div class="kpi-note" id="k-aug-n"></div></div>
+    <div class="card"><div class="kpi-label">9월 첫구매 고객 재구매율</div><div class="kpi-value" id="k-sep">–</div><div class="kpi-note" id="k-sep-n"></div></div>
+    <div class="card"><div class="kpi-label"><i class="dot" style="background:var(--s-nocoupon)"></i>9월 · 쿠폰 없음</div><div class="kpi-value" id="k-nc">–</div><div class="kpi-note" id="k-nc-n"></div></div>
+    <div class="card"><div class="kpi-label"><i class="dot" style="background:var(--s-coupon)"></i>9월 · FALL_FIRST 쿠폰</div><div class="kpi-value" id="k-cp">–</div><div class="kpi-note" id="k-cp-n"></div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>첫구매 달별 30일 재구매율</h2>
+      <div class="desc">쿠폰 없이 온 고객은 매달 비슷하다. 9월 평균을 내린 것은 쿠폰 고객이다.</div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--s-total)"></i>전체</span>
+        <span><i class="dot" style="background:var(--s-coupon)"></i>FALL_FIRST</span>
+        <span><i class="dot" style="background:var(--s-nocoupon)"></i>쿠폰 없음</span>
+      </div>
+      <div class="chart-box"><canvas id="c-rate" aria-label="첫구매 달별 30일 재구매율 막대 그래프" role="img"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>첫구매 고객 수</h2>
+      <div class="desc">9월 신규 고객이 2배 넘게 늘었고, 그중 절반 이상이 쿠폰 고객이다.</div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--s-nocoupon)"></i>쿠폰 없음</span>
+        <span><i class="dot" style="background:var(--s-coupon)"></i>FALL_FIRST</span>
+      </div>
+      <div class="chart-box"><canvas id="c-count" aria-label="첫구매 달별 고객 수 누적 막대 그래프" role="img"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>가입 경로별 30일 재구매율 (8월 vs 9월)</h2>
+      <div class="desc">9월에 떨어진 경로는 소셜 광고뿐이다. 쿠폰 고객은 모두 소셜 광고로 가입했다. (가입 경로 필터와 무관)</div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--m-aug)"></i>8월</span>
+        <span><i class="dot" style="background:var(--m-sep)"></i>9월</span>
+      </div>
+      <div class="chart-box"><canvas id="c-channel" aria-label="가입 경로별 8월과 9월 재구매율 막대 그래프" role="img"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>월별 순매출 (유효 주문)</h2>
+      <div class="desc">캠페인 달인 9월에 매출이 크게 늘었다. 주문 시각 달 기준. (가입 경로 필터와 무관)</div>
+      <div class="chart-box"><canvas id="c-rev" aria-label="월별 순매출 막대 그래프" role="img"></canvas></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>코호트 상세</h2>
+    <div class="desc">열 이름을 누르면 정렬된다. 30일 재구매 매출은 첫 주문 뒤 30일 안의 유효 주문 금액 합을 고객 수로 나눈 값.</div>
+    <div class="table-wrap"><table id="tbl"></table></div>
+  </section>
+
+  <ul class="notes" id="notes"></ul>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (a, b) => b ? a / b * 100 : null;
+const fmtPct = v => v == null ? '–' : v.toFixed(1) + '%';
+const fmtN = v => v.toLocaleString('ko-KR');
+const fmtWon = v => v >= 1e8 ? (v / 1e8).toFixed(2) + '억' : v >= 1e4 ? Math.round(v / 1e4).toLocaleString('ko-KR') + '만' : Math.round(v).toLocaleString('ko-KR');
+const monthLabel = m => Number(m.slice(5)) + '월';
+
+const cohorts = [...new Set(DATA.cells.map(c => c.cohort))].sort();
+const channels = [...new Set(DATA.cells.map(c => c.channel))].sort();
+const channelKo = { organic: '자연 유입', search_ad: '검색 광고', social_ad: '소셜 광고', referral: '추천' };
+
+const sel = document.getElementById('f-channel');
+channels.forEach(ch => sel.add(new Option(channelKo[ch] || ch, ch)));
+
+function sum(rows, k) { return rows.reduce((a, r) => a + r[k], 0); }
+function pick(rows, f) { return rows.filter(f); }
+
+// 막대 위 값 라벨 (선택적 직접 라벨)
+const valueLabels = {
+  id: 'valueLabels',
+  afterDatasetsDraw(chart, _, opts) {
+    if (!opts || !opts.on) return;
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = '600 11px -apple-system, "Segoe UI", "Malgun Gothic", sans-serif';
+    ctx.fillStyle = css('--text-primary');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    chart.data.datasets.forEach((ds, i) => {
+      const meta = chart.getDatasetMeta(i);
+      if (meta.hidden) return;
+      meta.data.forEach((bar, j) => {
+        const v = ds.data[j];
+        if (v == null) return;
+        ctx.fillText(opts.fmt(v), bar.x, bar.y - 3);
+      });
+    });
+    ctx.restore();
+  }
+};
+Chart.register(valueLabels);
+
+function baseOptions(yFmt, extra = {}) {
+  return {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: 'index', intersect: false },
+    layout: { padding: { top: 18 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y == null ? '–' : yFmt(c.parsed.y)}` } },
+      ...extra.plugins,
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: css('--text-secondary') }, border: { color: css('--border') }, stacked: !!extra.stacked },
+      y: { beginAtZero: true, grid: { color: css('--grid') }, border: { display: false }, stacked: !!extra.stacked,
+           ticks: { color: css('--text-secondary'), callback: yFmt, maxTicksLimit: 5 }, suggestedMax: extra.max },
+    },
+  };
+}
+const bar = (label, data, color, extra = {}) => ({
+  label, data, backgroundColor: color, borderColor: css('--surface'), borderWidth: 1,
+  borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom', maxBarThickness: 36, ...extra,
+});
+
+let charts = {};
+function render() {
+  const ch = sel.value;
+  const rows = ch === 'all' ? DATA.cells : pick(DATA.cells, r => r.channel === ch);
+  const by = (cohort, coupon) => pick(rows, r => r.cohort === cohort && (!coupon || r.coupon === coupon));
+
+  // KPI
+  const aug = by('2026-08'), sep = by('2026-09'), nc = by('2026-09', '쿠폰 없음'), cp = by('2026-09', 'FALL_FIRST');
+  const rAug = pct(sum(aug, 'rep'), sum(aug, 'n')), rSep = pct(sum(sep, 'rep'), sum(sep, 'n'));
+  const rNc = pct(sum(nc, 'rep'), sum(nc, 'n')), rCp = pct(sum(cp, 'rep'), sum(cp, 'n'));
+  const diff = (a, b) => a == null || b == null ? '' : `8월 대비 <span class="${a - b <= -2 ? 'down' : 'flat'}">${a - b >= 0 ? '+' : ''}${(a - b).toFixed(1)}%p</span> · `;
+  document.getElementById('k-aug').textContent = fmtPct(rAug);
+  document.getElementById('k-aug-n').innerHTML = `${fmtN(sum(aug, 'n'))}명 중 ${fmtN(sum(aug, 'rep'))}명`;
+  document.getElementById('k-sep').textContent = fmtPct(rSep);
+  document.getElementById('k-sep-n').innerHTML = diff(rSep, rAug) + `${fmtN(sum(sep, 'n'))}명 중 ${fmtN(sum(sep, 'rep'))}명`;
+  document.getElementById('k-nc').textContent = fmtPct(rNc);
+  document.getElementById('k-nc-n').innerHTML = diff(rNc, rAug) + `${fmtN(sum(nc, 'n'))}명`;
+  document.getElementById('k-cp').textContent = fmtPct(rCp);
+  document.getElementById('k-cp-n').innerHTML = sum(cp, 'n') ? diff(rCp, rAug) + `${fmtN(sum(cp, 'n'))}명` : '이 가입 경로에는 쿠폰 고객 없음';
+
+  // 차트 1: 재구매율
+  const rate = (cohort, coupon) => { const r = by(cohort, coupon); return sum(r, 'n') ? +pct(sum(r, 'rep'), sum(r, 'n')).toFixed(1) : null; };
+  const labels = cohorts.map(monthLabel);
+  const d1 = [
+    bar('전체', cohorts.map(c => rate(c)), css('--s-total')),
+    bar('FALL_FIRST', cohorts.map(c => rate(c, 'FALL_FIRST')), css('--s-coupon')),
+    bar('쿠폰 없음', cohorts.map(c => rate(c, '쿠폰 없음')), css('--s-nocoupon')),
+  ];
+  // 차트 2: 고객 수
+  const cnt = (cohort, coupon) => sum(by(cohort, coupon), 'n');
+  const d2 = [
+    bar('쿠폰 없음', cohorts.map(c => cnt(c, '쿠폰 없음')), css('--s-nocoupon'), { borderRadius: 0 }),
+    bar('FALL_FIRST', cohorts.map(c => cnt(c, 'FALL_FIRST') || null), css('--s-coupon')),
+  ];
+
+  if (charts.rate) {
+    charts.rate.data.datasets.forEach((ds, i) => ds.data = d1[i].data); charts.rate.update('none');
+    charts.count.data.datasets.forEach((ds, i) => ds.data = d2[i].data); charts.count.update('none');
+  } else {
+    charts.rate = new Chart(document.getElementById('c-rate'), {
+      type: 'bar', data: { labels, datasets: d1 },
+      options: baseOptions(fmtPct, { max: 35, plugins: { valueLabels: { on: true, fmt: v => v.toFixed(1) } } }),
+    });
+    charts.count = new Chart(document.getElementById('c-count'), {
+      type: 'bar', data: { labels, datasets: d2 },
+      options: baseOptions(v => fmtN(v) + '명', { stacked: true }),
+    });
+  }
+
+  // 표
+  renderTable(rows);
+}
+
+// 차트 3: 가입 경로별 8월 vs 9월 (필터 무관)
+function channelChart() {
+  const rateCh = (cohort, chn) => { const r = pick(DATA.cells, x => x.cohort === cohort && x.channel === chn); return sum(r, 'n') ? +pct(sum(r, 'rep'), sum(r, 'n')).toFixed(1) : null; };
+  charts.channel = new Chart(document.getElementById('c-channel'), {
+    type: 'bar',
+    data: { labels: channels.map(c => channelKo[c] || c), datasets: [
+      bar('8월', channels.map(c => rateCh('2026-08', c)), css('--m-aug')),
+      bar('9월', channels.map(c => rateCh('2026-09', c)), css('--m-sep')),
+    ] },
+    options: baseOptions(fmtPct, { max: 45, plugins: { valueLabels: { on: true, fmt: v => v.toFixed(1) } } }),
+  });
+}
+
+// 차트 4: 월별 순매출 (필터 무관)
+function revenueChart() {
+  const ds = bar('순매출', DATA.revenue.map(r => r.revenue), css('--s-total'));
+  charts.rev = new Chart(document.getElementById('c-rev'), {
+    type: 'bar', data: { labels: DATA.revenue.map(r => monthLabel(r.month)), datasets: [ds] },
+    options: baseOptions(v => fmtWon(v) + '원', { plugins: { valueLabels: { on: true, fmt: v => fmtWon(v) } } }),
+  });
+}
+
+let sortKey = 'cohort', sortDir = 1;
+function renderTable(rows) {
+  const groups = {};
+  rows.forEach(r => {
+    const k = r.cohort + '|' + r.coupon;
+    groups[k] = groups[k] || { cohort: r.cohort, coupon: r.coupon, n: 0, rep: 0, rep_rev: 0, first_amt: 0 };
+    ['n', 'rep', 'rep_rev', 'first_amt'].forEach(f => groups[k][f] += r[f]);
+  });
+  const list = Object.values(groups).map(g => ({ ...g, rate: pct(g.rep, g.n), revPer: g.rep_rev / g.n, firstAvg: g.first_amt / g.n }));
+  list.sort((a, b) => (a[sortKey] < b[sortKey] ? -1 : a[sortKey] > b[sortKey] ? 1 : 0) * sortDir || (a.coupon < b.coupon ? -1 : 1));
+  const cols = [
+    ['cohort', '첫구매 달', r => monthLabel(r.cohort)], ['coupon', '첫 주문 쿠폰', r => r.coupon],
+    ['n', '고객 수', r => fmtN(r.n)], ['rep', '30일 재구매 고객', r => fmtN(r.rep)], ['rate', '재구매율', r => fmtPct(r.rate)],
+    ['firstAvg', '첫 주문 평균 금액', r => fmtN(Math.round(r.firstAvg)) + '원'], ['revPer', '30일 재구매 매출/고객', r => fmtN(Math.round(r.revPer)) + '원'],
+  ];
+  const tbl = document.getElementById('tbl');
+  tbl.innerHTML = '<thead><tr>' + cols.map(([k, l]) => `<th data-k="${k}">${l}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead>'
+    + '<tbody>' + list.map(r => '<tr>' + cols.map(([, , f]) => `<td>${f(r)}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  tbl.querySelectorAll('th').forEach(th => th.onclick = () => {
+    const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; render();
+  });
+}
+
+// 머리말, 결론, 주석 (전체 기준 숫자로 채움)
+(function header() {
+  const m = DATA.meta;
+  const all = (cohort, coupon) => pick(DATA.cells, r => r.cohort === cohort && (!coupon || r.coupon === coupon));
+  const r = rows => pct(sum(rows, 'rep'), sum(rows, 'n'));
+  const aug = all('2026-08'), sep = all('2026-09'), cp = all('2026-09', 'FALL_FIRST'), nc = all('2026-09', '쿠폰 없음');
+  document.getElementById('sub').textContent = `데이터 ${m.period} · 공식 정의 기준(고객 = 회원, 유효 주문만) · 생성 ${m.generated}`;
+  document.getElementById('callout').innerHTML =
+    `9월 첫구매 고객의 30일 재구매율은 <b>${fmtPct(r(sep))}</b>로 8월(${fmtPct(r(aug))})보다 낮다. ` +
+    `하지만 쿠폰 없이 온 9월 고객은 <b>${fmtPct(r(nc))}</b>로 8월과 비슷하고, ` +
+    `<b>FALL_FIRST 쿠폰 고객(${fmtN(sum(cp, 'n'))}명)이 ${fmtPct(r(cp))}</b>로 평균을 끌어내렸다. ` +
+    `캠페인 지속 여부는 쿠폰 할인액·광고비를 확인한 뒤 결정해야 한다.`;
+  const ex = m.excluded;
+  document.getElementById('notes').innerHTML = [
+    `원본 주문 ${fmtN(m.raw_orders)}건 중 유효 주문 ${fmtN(m.valid_orders)}건만 사용 (취소 ${fmtN(ex['canceled'])}건, 취소 전표가 상쇄한 원 주문 ${fmtN(ex['상쇄된 원 주문'])}건 제외).`,
+    `30일 재구매 = 첫 유효 주문 시각 이후 30일 안에 유효 주문 1건 이상. 30일 관찰이 끝나지 않은 코호트(${m.incomplete.map(monthLabel).join(', ')})는 뺐다.`,
+    `6월 코호트에는 6월 이전에 구매한 적 있는 고객이 섞여 있을 수 있다(데이터가 6월 1일 시작).`,
+    `쿠폰 할인액과 광고비는 데이터에 없어 이익은 계산하지 않았다. 계산: analysis/cohort_retention.py, analysis/build_dashboard.py`,
+  ].map(t => `<li>${t}</li>`).join('');
+})();
+
+sel.onchange = render;
+render();
+channelChart();
+revenueChart();
+</script>
+</body>
+</html>
