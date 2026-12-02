@@ -55,8 +55,15 @@ h1 { font-size: 22px; font-weight: 700; }
 .sub { font-size: 13px; color: var(--text-secondary); }
 .filters { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-secondary); }
 select { font: inherit; color: var(--text-primary); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
-.callout { background: var(--callout-bg); border-left: 4px solid var(--callout-border); border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; font-size: 15px; }
-.callout b { font-weight: 700; }
+.eyebrow { font-size: 13px; color: var(--text-secondary); margin-bottom: 2px; }
+.qa { background: var(--callout-bg); border-left: 4px solid var(--callout-border); border-radius: 8px; padding: 6px 18px; margin-bottom: 16px; }
+.qa-row { display: grid; grid-template-columns: 9.5em 1fr; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.qa-row:last-child { border-bottom: none; }
+.qa-q { font-size: 13px; color: var(--text-secondary); padding-top: 2px; }
+.qa-a { font-size: 15px; }
+.qa-a b { font-weight: 700; }
+.qa-a .why { display: block; font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+@media (max-width: 600px) { .qa-row { grid-template-columns: 1fr; } }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
 .kpi-label { font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
@@ -86,7 +93,8 @@ th:hover { color: var(--text-primary); }
 <div class="wrap">
   <header>
     <div>
-      <h1>모두마켓 신규 고객 30일 재구매</h1>
+      <div class="eyebrow">모두마켓 · 신규 고객 30일 재구매 · 마케팅팀장 질문에 대한 답</div>
+      <h1 id="headline"></h1>
       <div class="sub" id="sub"></div>
     </div>
     <div class="filters">
@@ -95,54 +103,54 @@ th:hover { color: var(--text-primary); }
     </div>
   </header>
 
-  <div class="callout" id="callout"></div>
+  <section class="qa" id="qa" aria-label="질문과 답"></section>
 
   <section class="kpis">
-    <div class="card"><div class="kpi-label">8월 첫구매 고객 재구매율</div><div class="kpi-value" id="k-aug">–</div><div class="kpi-note" id="k-aug-n"></div></div>
-    <div class="card"><div class="kpi-label">9월 첫구매 고객 재구매율</div><div class="kpi-value" id="k-sep">–</div><div class="kpi-note" id="k-sep-n"></div></div>
-    <div class="card"><div class="kpi-label"><i class="dot" style="background:var(--s-nocoupon)"></i>9월 · 쿠폰 없음</div><div class="kpi-value" id="k-nc">–</div><div class="kpi-note" id="k-nc-n"></div></div>
-    <div class="card"><div class="kpi-label"><i class="dot" style="background:var(--s-coupon)"></i>9월 · FALL_FIRST 쿠폰</div><div class="kpi-value" id="k-cp">–</div><div class="kpi-note" id="k-cp-n"></div></div>
+    <div class="card"><div class="kpi-label" id="kl-base"></div><div class="kpi-value" id="k-base">–</div><div class="kpi-note" id="kn-base"></div></div>
+    <div class="card"><div class="kpi-label" id="kl-target"></div><div class="kpi-value" id="k-target">–</div><div class="kpi-note" id="kn-target"></div></div>
+    <div class="card"><div class="kpi-label"><i class="dot" style="background:var(--s-nocoupon)"></i><span id="kl-nocoupon"></span></div><div class="kpi-value" id="k-nocoupon">–</div><div class="kpi-note" id="kn-nocoupon"></div></div>
+    <div class="card"><div class="kpi-label"><i class="dot" style="background:var(--s-coupon)"></i><span id="kl-coupon"></span></div><div class="kpi-value" id="k-coupon">–</div><div class="kpi-note" id="kn-coupon"></div></div>
   </section>
 
   <section class="grid2">
     <div class="card">
       <h2>첫구매 달별 30일 재구매율</h2>
-      <div class="desc">쿠폰 없이 온 고객은 매달 비슷하다. 9월 평균을 내린 것은 쿠폰 고객이다.</div>
+      <div class="desc" id="d-rate"></div>
       <div class="legend">
         <span><i class="dot" style="background:var(--s-total)"></i>전체</span>
-        <span><i class="dot" style="background:var(--s-coupon)"></i>FALL_FIRST</span>
+        <span><i class="dot" style="background:var(--s-coupon)"></i><span class="camp"></span></span>
         <span><i class="dot" style="background:var(--s-nocoupon)"></i>쿠폰 없음</span>
       </div>
       <div class="chart-box"><canvas id="c-rate" aria-label="첫구매 달별 30일 재구매율 막대 그래프" role="img"></canvas></div>
     </div>
     <div class="card">
       <h2>첫구매 고객 수</h2>
-      <div class="desc">9월 신규 고객이 2배 넘게 늘었고, 그중 절반 이상이 쿠폰 고객이다.</div>
+      <div class="desc" id="d-count"></div>
       <div class="legend">
         <span><i class="dot" style="background:var(--s-nocoupon)"></i>쿠폰 없음</span>
-        <span><i class="dot" style="background:var(--s-coupon)"></i>FALL_FIRST</span>
+        <span><i class="dot" style="background:var(--s-coupon)"></i><span class="camp"></span></span>
       </div>
       <div class="chart-box"><canvas id="c-count" aria-label="첫구매 달별 고객 수 누적 막대 그래프" role="img"></canvas></div>
     </div>
     <div class="card">
-      <h2>가입 경로별 30일 재구매율 (8월 vs 9월)</h2>
-      <div class="desc">9월에 떨어진 경로는 소셜 광고뿐이다. 쿠폰 고객은 모두 소셜 광고로 가입했다. (가입 경로 필터와 무관)</div>
+      <h2 id="h-channel"></h2>
+      <div class="desc" id="d-channel"></div>
       <div class="legend">
-        <span><i class="dot" style="background:var(--m-aug)"></i>8월</span>
-        <span><i class="dot" style="background:var(--m-sep)"></i>9월</span>
+        <span><i class="dot" style="background:var(--m-aug)"></i><span id="lg-base"></span></span>
+        <span><i class="dot" style="background:var(--m-sep)"></i><span id="lg-target"></span></span>
       </div>
-      <div class="chart-box"><canvas id="c-channel" aria-label="가입 경로별 8월과 9월 재구매율 막대 그래프" role="img"></canvas></div>
+      <div class="chart-box"><canvas id="c-channel" aria-label="가입 경로별 재구매율 막대 그래프" role="img"></canvas></div>
     </div>
     <div class="card">
       <h2>월별 순매출 (유효 주문)</h2>
-      <div class="desc">캠페인 달인 9월에 매출이 크게 늘었다. 주문 시각 달 기준. (가입 경로 필터와 무관)</div>
+      <div class="desc" id="d-rev"></div>
       <div class="chart-box"><canvas id="c-rev" aria-label="월별 순매출 막대 그래프" role="img"></canvas></div>
     </div>
   </section>
 
   <section class="card">
     <h2>코호트 상세</h2>
-    <div class="desc">열 이름을 누르면 정렬된다. 30일 재구매 매출은 첫 주문 뒤 30일 안의 유효 주문 금액 합을 고객 수로 나눈 값.</div>
+    <div class="desc">열 이름을 누르면 정렬된다. 30일 재구매 매출 = 첫 주문 뒤 30일 안의 유효 주문 금액 합 ÷ 고객 수.</div>
     <div class="table-wrap"><table id="tbl"></table></div>
   </section>
 
@@ -150,26 +158,57 @@ th:hover { color: var(--text-primary); }
 </div>
 
 <script>
-const DATA = {"cells": [{"cohort": "2026-06", "coupon": "쿠폰 없음", "channel": "organic", "n": 291, "rep": 85, "rep_rev": 8348400, "first_amt": 19477700}, {"cohort": "2026-06", "coupon": "쿠폰 없음", "channel": "referral", "n": 78, "rep": 17, "rep_rev": 1622700, "first_amt": 5060500}, {"cohort": "2026-06", "coupon": "쿠폰 없음", "channel": "search_ad", "n": 179, "rep": 45, "rep_rev": 3904400, "first_amt": 11622400}, {"cohort": "2026-06", "coupon": "쿠폰 없음", "channel": "social_ad", "n": 100, "rep": 11, "rep_rev": 588000, "first_amt": 6519200}, {"cohort": "2026-07", "coupon": "쿠폰 없음", "channel": "organic", "n": 361, "rep": 109, "rep_rev": 10387100, "first_amt": 24714500}, {"cohort": "2026-07", "coupon": "쿠폰 없음", "channel": "referral", "n": 103, "rep": 29, "rep_rev": 2335400, "first_amt": 6118700}, {"cohort": "2026-07", "coupon": "쿠폰 없음", "channel": "search_ad", "n": 256, "rep": 77, "rep_rev": 7865600, "first_amt": 16412100}, {"cohort": "2026-07", "coupon": "쿠폰 없음", "channel": "social_ad", "n": 110, "rep": 4, "rep_rev": 423100, "first_amt": 6751600}, {"cohort": "2026-08", "coupon": "쿠폰 없음", "channel": "organic", "n": 397, "rep": 109, "rep_rev": 9679900, "first_amt": 25222900}, {"cohort": "2026-08", "coupon": "쿠폰 없음", "channel": "referral", "n": 80, "rep": 27, "rep_rev": 2863700, "first_amt": 5310200}, {"cohort": "2026-08", "coupon": "쿠폰 없음", "channel": "search_ad", "n": 237, "rep": 66, "rep_rev": 5111000, "first_amt": 14163900}, {"cohort": "2026-08", "coupon": "쿠폰 없음", "channel": "social_ad", "n": 110, "rep": 19, "rep_rev": 1717100, "first_amt": 7159400}, {"cohort": "2026-09", "coupon": "FALL_FIRST", "channel": "social_ad", "n": 1058, "rep": 91, "rep_rev": 7785500, "first_amt": 53717520}, {"cohort": "2026-09", "coupon": "쿠폰 없음", "channel": "organic", "n": 352, "rep": 101, "rep_rev": 8428100, "first_amt": 22589000}, {"cohort": "2026-09", "coupon": "쿠폰 없음", "channel": "referral", "n": 85, "rep": 32, "rep_rev": 3027900, "first_amt": 5245000}, {"cohort": "2026-09", "coupon": "쿠폰 없음", "channel": "search_ad", "n": 223, "rep": 70, "rep_rev": 5791900, "first_amt": 14785000}, {"cohort": "2026-09", "coupon": "쿠폰 없음", "channel": "social_ad", "n": 117, "rep": 13, "rep_rev": 1372300, "first_amt": 7147000}], "revenue": [{"month": "2026-06", "revenue": 49566400, "orders": 749}, {"month": "2026-07", "revenue": 76927400, "orders": 1190}, {"month": "2026-08", "revenue": 89323000, "orders": 1437}, {"month": "2026-09", "revenue": 146307620, "orders": 2520}, {"month": "2026-10", "revenue": 106361060, "orders": 1739}], "meta": {"period": "2026-06-01 ~ 2026-10-31", "generated": "2026-12-02 16:35", "raw_orders": 8238, "valid_orders": 7635, "excluded": {"canceled": 602, "C 전표(canceled 아님)": 0, "상쇄된 원 주문": 1}, "incomplete": ["2026-10"]}};
+// 모든 숫자는 analysis/cohort_retention.py의 compute() 결과다.
+// 이 스크립트는 표시 형식만 바꾸고(쉼표, %, 단위) 새 숫자를 계산하지 않는다.
+const DATA = {"meta": {"period": "2026-06-01 ~ 2026-10-31", "raw_orders": 8238, "valid_orders": 7635, "excluded": {"canceled": 602, "C 전표(canceled 아님)": 0, "상쇄된 원 주문": 1}, "complete_cohorts": ["2026-06", "2026-07", "2026-08", "2026-09"], "incomplete_cohorts": ["2026-10"], "base": "2026-08", "target": "2026-09", "campaign": "FALL_FIRST", "generated": "2026-12-02 16:48"}, "answer": {"base_rate": 26.8, "target_rate": 16.7, "drop_pp": 10.1, "p_target_vs_base": 1.6238725919492936e-09, "base_n": 824, "target_n": 1835, "base_rep": 221, "target_rep": 307, "nocoupon_rate": 27.8, "nocoupon_n": 777, "p_nocoupon_vs_base": 0.6603688061930082, "coupon_rate": 8.6, "coupon_n": 1058, "coupon_rep": 91, "coupon_share_pct": 58, "coupon_channels": ["social_ad"], "coupon_not_rep_of_10": 9, "rep_rev_per_coupon": 7359, "rep_rev_per_nocoupon": 23964, "rep_rev_per_base": 23509, "rep_rev_ratio_pct": 31, "first_median_coupon": 42480, "first_median_nocoupon": 56600, "base_social_rate": 17.3, "base_social_n": 110, "p_coupon_vs_base_social": 0.003040583653701745, "target_social_nocoupon_rate": 11.1, "target_social_nocoupon_n": 117, "p_coupon_vs_target_social_nocoupon": 0.36440046932000114, "rev_base": 89323000, "rev_target": 146307620, "rev_growth_pct": 64, "campaign_last_date": "2026-10-13", "campaign_first_buyers_incomplete": 74, "offset_orders": [{"order_id": "O110065", "amount": 36000000, "max_qty": 3000}], "dropped": true, "coupon_driven": true}, "views": {"all": {"kpi": {"base": {"n": 824, "rep": 221, "rate": 26.8, "rep_rev_per": 23509, "first_median": 50650}, "target": {"n": 1835, "rep": 307, "rate": 16.7, "rep_rev_per": 14390, "first_median": 46800, "diff_pp": -10.1}, "nocoupon": {"n": 777, "rep": 216, "rate": 27.8, "rep_rev_per": 23964, "first_median": 56600, "diff_pp": 1.0}, "coupon": {"n": 1058, "rep": 91, "rate": 8.6, "rep_rev_per": 7359, "first_median": 42480, "diff_pp": -18.2}}, "by_cohort": [{"cohort": "2026-06", "total": {"n": 648, "rep": 158, "rate": 24.4, "rep_rev_per": 22320, "first_median": 58000}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 648, "rep": 158, "rate": 24.4, "rep_rev_per": 22320, "first_median": 58000}}, {"cohort": "2026-07", "total": {"n": 830, "rep": 219, "rate": 26.4, "rep_rev_per": 25315, "first_median": 57350}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 830, "rep": 219, "rate": 26.4, "rep_rev_per": 25315, "first_median": 57350}}, {"cohort": "2026-08", "total": {"n": 824, "rep": 221, "rate": 26.8, "rep_rev_per": 23509, "first_median": 50650}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 824, "rep": 221, "rate": 26.8, "rep_rev_per": 23509, "first_median": 50650}}, {"cohort": "2026-09", "total": {"n": 1835, "rep": 307, "rate": 16.7, "rep_rev_per": 14390, "first_median": 46800}, "FALL_FIRST": {"n": 1058, "rep": 91, "rate": 8.6, "rep_rev_per": 7359, "first_median": 42480}, "쿠폰 없음": {"n": 777, "rep": 216, "rate": 27.8, "rep_rev_per": 23964, "first_median": 56600}}], "table": [{"cohort": "2026-06", "coupon": "쿠폰 없음", "n": 648, "rep": 158, "rate": 24.4, "rep_rev_per": 22320, "first_median": 58000}, {"cohort": "2026-07", "coupon": "쿠폰 없음", "n": 830, "rep": 219, "rate": 26.4, "rep_rev_per": 25315, "first_median": 57350}, {"cohort": "2026-08", "coupon": "쿠폰 없음", "n": 824, "rep": 221, "rate": 26.8, "rep_rev_per": 23509, "first_median": 50650}, {"cohort": "2026-09", "coupon": "쿠폰 없음", "n": 777, "rep": 216, "rate": 27.8, "rep_rev_per": 23964, "first_median": 56600}, {"cohort": "2026-09", "coupon": "FALL_FIRST", "n": 1058, "rep": 91, "rate": 8.6, "rep_rev_per": 7359, "first_median": 42480}]}, "organic": {"kpi": {"base": {"n": 397, "rep": 109, "rate": 27.5, "rep_rev_per": 24383, "first_median": 53900}, "target": {"n": 352, "rep": 101, "rate": 28.7, "rep_rev_per": 23943, "first_median": 57500, "diff_pp": 1.2}, "nocoupon": {"n": 352, "rep": 101, "rate": 28.7, "rep_rev_per": 23943, "first_median": 57500, "diff_pp": 1.2}, "coupon": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null, "diff_pp": null}}, "by_cohort": [{"cohort": "2026-06", "total": {"n": 291, "rep": 85, "rate": 29.2, "rep_rev_per": 28689, "first_median": 60200}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 291, "rep": 85, "rate": 29.2, "rep_rev_per": 28689, "first_median": 60200}}, {"cohort": "2026-07", "total": {"n": 361, "rep": 109, "rate": 30.2, "rep_rev_per": 28773, "first_median": 61400}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 361, "rep": 109, "rate": 30.2, "rep_rev_per": 28773, "first_median": 61400}}, {"cohort": "2026-08", "total": {"n": 397, "rep": 109, "rate": 27.5, "rep_rev_per": 24383, "first_median": 53900}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 397, "rep": 109, "rate": 27.5, "rep_rev_per": 24383, "first_median": 53900}}, {"cohort": "2026-09", "total": {"n": 352, "rep": 101, "rate": 28.7, "rep_rev_per": 23943, "first_median": 57500}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 352, "rep": 101, "rate": 28.7, "rep_rev_per": 23943, "first_median": 57500}}], "table": [{"cohort": "2026-06", "coupon": "쿠폰 없음", "n": 291, "rep": 85, "rate": 29.2, "rep_rev_per": 28689, "first_median": 60200}, {"cohort": "2026-07", "coupon": "쿠폰 없음", "n": 361, "rep": 109, "rate": 30.2, "rep_rev_per": 28773, "first_median": 61400}, {"cohort": "2026-08", "coupon": "쿠폰 없음", "n": 397, "rep": 109, "rate": 27.5, "rep_rev_per": 24383, "first_median": 53900}, {"cohort": "2026-09", "coupon": "쿠폰 없음", "n": 352, "rep": 101, "rate": 28.7, "rep_rev_per": 23943, "first_median": 57500}]}, "search_ad": {"kpi": {"base": {"n": 237, "rep": 66, "rate": 27.8, "rep_rev_per": 21565, "first_median": 44000}, "target": {"n": 223, "rep": 70, "rate": 31.4, "rep_rev_per": 25973, "first_median": 53800, "diff_pp": 3.6}, "nocoupon": {"n": 223, "rep": 70, "rate": 31.4, "rep_rev_per": 25973, "first_median": 53800, "diff_pp": 3.6}, "coupon": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null, "diff_pp": null}}, "by_cohort": [{"cohort": "2026-06", "total": {"n": 179, "rep": 45, "rate": 25.1, "rep_rev_per": 21812, "first_median": 55500}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 179, "rep": 45, "rate": 25.1, "rep_rev_per": 21812, "first_median": 55500}}, {"cohort": "2026-07", "total": {"n": 256, "rep": 77, "rate": 30.1, "rep_rev_per": 30725, "first_median": 57350}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 256, "rep": 77, "rate": 30.1, "rep_rev_per": 30725, "first_median": 57350}}, {"cohort": "2026-08", "total": {"n": 237, "rep": 66, "rate": 27.8, "rep_rev_per": 21565, "first_median": 44000}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 237, "rep": 66, "rate": 27.8, "rep_rev_per": 21565, "first_median": 44000}}, {"cohort": "2026-09", "total": {"n": 223, "rep": 70, "rate": 31.4, "rep_rev_per": 25973, "first_median": 53800}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 223, "rep": 70, "rate": 31.4, "rep_rev_per": 25973, "first_median": 53800}}], "table": [{"cohort": "2026-06", "coupon": "쿠폰 없음", "n": 179, "rep": 45, "rate": 25.1, "rep_rev_per": 21812, "first_median": 55500}, {"cohort": "2026-07", "coupon": "쿠폰 없음", "n": 256, "rep": 77, "rate": 30.1, "rep_rev_per": 30725, "first_median": 57350}, {"cohort": "2026-08", "coupon": "쿠폰 없음", "n": 237, "rep": 66, "rate": 27.8, "rep_rev_per": 21565, "first_median": 44000}, {"cohort": "2026-09", "coupon": "쿠폰 없음", "n": 223, "rep": 70, "rate": 31.4, "rep_rev_per": 25973, "first_median": 53800}]}, "social_ad": {"kpi": {"base": {"n": 110, "rep": 19, "rate": 17.3, "rep_rev_per": 15610, "first_median": 51900}, "target": {"n": 1175, "rep": 104, "rate": 8.9, "rep_rev_per": 7794, "first_median": 43200, "diff_pp": -8.4}, "nocoupon": {"n": 117, "rep": 13, "rate": 11.1, "rep_rev_per": 11729, "first_median": 61000, "diff_pp": -6.2}, "coupon": {"n": 1058, "rep": 91, "rate": 8.6, "rep_rev_per": 7359, "first_median": 42480, "diff_pp": -8.7}}, "by_cohort": [{"cohort": "2026-06", "total": {"n": 100, "rep": 11, "rate": 11.0, "rep_rev_per": 5880, "first_median": 62200}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 100, "rep": 11, "rate": 11.0, "rep_rev_per": 5880, "first_median": 62200}}, {"cohort": "2026-07", "total": {"n": 110, "rep": 4, "rate": 3.6, "rep_rev_per": 3846, "first_median": 49100}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 110, "rep": 4, "rate": 3.6, "rep_rev_per": 3846, "first_median": 49100}}, {"cohort": "2026-08", "total": {"n": 110, "rep": 19, "rate": 17.3, "rep_rev_per": 15610, "first_median": 51900}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 110, "rep": 19, "rate": 17.3, "rep_rev_per": 15610, "first_median": 51900}}, {"cohort": "2026-09", "total": {"n": 1175, "rep": 104, "rate": 8.9, "rep_rev_per": 7794, "first_median": 43200}, "FALL_FIRST": {"n": 1058, "rep": 91, "rate": 8.6, "rep_rev_per": 7359, "first_median": 42480}, "쿠폰 없음": {"n": 117, "rep": 13, "rate": 11.1, "rep_rev_per": 11729, "first_median": 61000}}], "table": [{"cohort": "2026-06", "coupon": "쿠폰 없음", "n": 100, "rep": 11, "rate": 11.0, "rep_rev_per": 5880, "first_median": 62200}, {"cohort": "2026-07", "coupon": "쿠폰 없음", "n": 110, "rep": 4, "rate": 3.6, "rep_rev_per": 3846, "first_median": 49100}, {"cohort": "2026-08", "coupon": "쿠폰 없음", "n": 110, "rep": 19, "rate": 17.3, "rep_rev_per": 15610, "first_median": 51900}, {"cohort": "2026-09", "coupon": "쿠폰 없음", "n": 117, "rep": 13, "rate": 11.1, "rep_rev_per": 11729, "first_median": 61000}, {"cohort": "2026-09", "coupon": "FALL_FIRST", "n": 1058, "rep": 91, "rate": 8.6, "rep_rev_per": 7359, "first_median": 42480}]}, "referral": {"kpi": {"base": {"n": 80, "rep": 27, "rate": 33.8, "rep_rev_per": 35796, "first_median": 55350}, "target": {"n": 85, "rep": 32, "rate": 37.6, "rep_rev_per": 35622, "first_median": 52200, "diff_pp": 3.8}, "nocoupon": {"n": 85, "rep": 32, "rate": 37.6, "rep_rev_per": 35622, "first_median": 52200, "diff_pp": 3.8}, "coupon": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null, "diff_pp": null}}, "by_cohort": [{"cohort": "2026-06", "total": {"n": 78, "rep": 17, "rate": 21.8, "rep_rev_per": 20804, "first_median": 56200}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 78, "rep": 17, "rate": 21.8, "rep_rev_per": 20804, "first_median": 56200}}, {"cohort": "2026-07", "total": {"n": 103, "rep": 29, "rate": 28.2, "rep_rev_per": 22674, "first_median": 50200}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 103, "rep": 29, "rate": 28.2, "rep_rev_per": 22674, "first_median": 50200}}, {"cohort": "2026-08", "total": {"n": 80, "rep": 27, "rate": 33.8, "rep_rev_per": 35796, "first_median": 55350}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 80, "rep": 27, "rate": 33.8, "rep_rev_per": 35796, "first_median": 55350}}, {"cohort": "2026-09", "total": {"n": 85, "rep": 32, "rate": 37.6, "rep_rev_per": 35622, "first_median": 52200}, "FALL_FIRST": {"n": 0, "rep": 0, "rate": null, "rep_rev_per": null, "first_median": null}, "쿠폰 없음": {"n": 85, "rep": 32, "rate": 37.6, "rep_rev_per": 35622, "first_median": 52200}}], "table": [{"cohort": "2026-06", "coupon": "쿠폰 없음", "n": 78, "rep": 17, "rate": 21.8, "rep_rev_per": 20804, "first_median": 56200}, {"cohort": "2026-07", "coupon": "쿠폰 없음", "n": 103, "rep": 29, "rate": 28.2, "rep_rev_per": 22674, "first_median": 50200}, {"cohort": "2026-08", "coupon": "쿠폰 없음", "n": 80, "rep": 27, "rate": 33.8, "rep_rev_per": 35796, "first_median": 55350}, {"cohort": "2026-09", "coupon": "쿠폰 없음", "n": 85, "rep": 32, "rate": 37.6, "rep_rev_per": 35622, "first_median": 52200}]}}, "channel_rates": [{"channel": "organic", "base": 27.5, "target": 28.7}, {"channel": "search_ad", "base": 27.8, "target": 31.4}, {"channel": "social_ad", "base": 17.3, "target": 8.9}, {"channel": "referral", "base": 33.8, "target": 37.6}], "revenue": [{"month": "2026-06", "revenue": 49566400, "orders": 749}, {"month": "2026-07", "revenue": 76927400, "orders": 1190}, {"month": "2026-08", "revenue": 89323000, "orders": 1437}, {"month": "2026-09", "revenue": 146307620, "orders": 2520}, {"month": "2026-10", "revenue": 106361060, "orders": 1739}]};
+const M = DATA.meta, A = DATA.answer;
 
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const pct = (a, b) => b ? a / b * 100 : null;
 const fmtPct = v => v == null ? '–' : v.toFixed(1) + '%';
-const fmtN = v => v.toLocaleString('ko-KR');
-const fmtWon = v => v >= 1e8 ? (v / 1e8).toFixed(2) + '억' : v >= 1e4 ? Math.round(v / 1e4).toLocaleString('ko-KR') + '만' : Math.round(v).toLocaleString('ko-KR');
-const monthLabel = m => Number(m.slice(5)) + '월';
-
-const cohorts = [...new Set(DATA.cells.map(c => c.cohort))].sort();
-const channels = [...new Set(DATA.cells.map(c => c.channel))].sort();
+const fmtN = v => v == null ? '–' : v.toLocaleString('ko-KR');
+const fmtWon = v => v == null ? '–' : v.toLocaleString('ko-KR') + '원';
+const fmtP = p => p == null ? '' : (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(3)}`);
+const fmtPp = v => v == null ? '' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%p`;
+const mon = m => Number(m.slice(5)) + '월';
 const channelKo = { organic: '자연 유입', search_ad: '검색 광고', social_ad: '소셜 광고', referral: '추천' };
+const $ = id => document.getElementById(id);
+const B = mon(M.base), T = mon(M.target), C = M.campaign;
 
-const sel = document.getElementById('f-channel');
-channels.forEach(ch => sel.add(new Option(channelKo[ch] || ch, ch)));
+document.querySelectorAll('.camp').forEach(e => e.textContent = C);
+const sel = $('f-channel');
+Object.keys(DATA.views).filter(k => k !== 'all').forEach(ch => sel.add(new Option(channelKo[ch] || ch, ch)));
 
-function sum(rows, k) { return rows.reduce((a, r) => a + r[k], 0); }
-function pick(rows, f) { return rows.filter(f); }
+// ---- 머리말과 질문-답 ----
+$('headline').textContent = A.coupon_driven
+  ? `${T} 재구매 하락은 쿠폰 고객 때문 — ${C}를 지금 형태로 계속하지 말 것`
+  : `${T} 첫구매 고객 30일 재구매: 결론을 다시 확인해야 함`;
+$('sub').textContent = `데이터 ${M.period} · 공식 정의 기준(고객 = 회원, 유효 주문만) · 생성 ${M.generated}`;
+const qa = [
+  ['정말 덜 하나요?',
+   A.dropped ? `<b>네.</b> 30일 재구매율이 ${B} ${fmtPct(A.base_rate)} → ${T} <b>${fmtPct(A.target_rate)}</b>로 ${A.drop_pp.toFixed(1)}%p 낮습니다.`
+             : `<b>뚜렷한 차이는 없습니다.</b> ${B} ${fmtPct(A.base_rate)}, ${T} ${fmtPct(A.target_rate)}.`,
+   `${A.p_target_vs_base < 0.05 ? '우연으로 보기 어려운 차이입니다' : '우연일 수 있는 차이입니다'}(${fmtP(A.p_target_vs_base)}).`],
+  ['왜 그런가요?',
+   A.coupon_driven ? `<b>${C} 쿠폰으로 온 고객이 재구매를 거의 안 해서</b>입니다(${fmtPct(A.coupon_rate)}). 쿠폰 없이 온 ${T} 고객은 ${fmtPct(A.nocoupon_rate)}로 ${B}과 차이가 없습니다(${fmtP(A.p_nocoupon_vs_base)}).`
+                   : `쿠폰 고객 ${fmtPct(A.coupon_rate)}, 쿠폰 없는 고객 ${fmtPct(A.nocoupon_rate)}. 아래 차트로 원인을 다시 확인해야 합니다.`,
+   `${T} 첫구매 고객 ${fmtN(A.target_n)}명 중 ${A.coupon_share_pct}%가 쿠폰 고객이고, 가입 경로는 ${A.coupon_channels.map(c => channelKo[c] || c).join(', ')}입니다.`],
+  ['캠페인을 계속할까요?',
+   A.coupon_driven ? `<b>지금 형태로는 중단을 권합니다.</b> 쿠폰 고객 10명 중 ${A.coupon_not_rep_of_10}명은 30일 안에 다시 사지 않았고, 1명당 30일 재구매 매출은 쿠폰 없는 고객의 ${A.rep_rev_ratio_pct}%(${fmtWon(A.rep_rev_per_coupon)} vs ${fmtWon(A.rep_rev_per_nocoupon)})입니다.`
+                   : `<b>판단 보류.</b> 1명당 30일 재구매 매출: 쿠폰 고객 ${fmtWon(A.rep_rev_per_coupon)}, 쿠폰 없는 고객 ${fmtWon(A.rep_rev_per_nocoupon)}.`,
+   `다시 하려면 "고객 1명 확보 비용(쿠폰 할인 + 광고비) &lt; 첫 주문(중앙값 ${fmtWon(A.first_median_coupon)})과 재구매에서 남는 이익"이 재무팀 숫자로 확인될 때만, 두 번째 구매 혜택을 붙여 작게 시험하세요. 할인액·광고비는 이 데이터에 없습니다.`],
+];
+$('qa').innerHTML = qa.map(([q, a, why]) =>
+  `<div class="qa-row"><div class="qa-q">${q}</div><div class="qa-a">${a}<span class="why">${why}</span></div></div>`).join('');
 
-// 막대 위 값 라벨 (선택적 직접 라벨)
+// ---- 차트 설명 (숫자는 compute() 결과) ----
+$('d-rate').textContent = `쿠폰 없이 온 ${T} 고객(${fmtPct(A.nocoupon_rate)})은 ${B}(${fmtPct(A.base_rate)})과 비슷하다. ${T} 평균을 내린 것은 쿠폰 고객(${fmtPct(A.coupon_rate)})이다.`;
+$('d-count').textContent = `${T} 첫구매 고객 ${fmtN(A.target_n)}명 중 ${A.coupon_share_pct}%(${fmtN(A.coupon_n)}명)가 쿠폰 고객이다.`;
+$('h-channel').textContent = `가입 경로별 30일 재구매율 (${B} vs ${T})`;
+$('d-channel').textContent = `쿠폰 고객은 모두 ${A.coupon_channels.map(c => channelKo[c] || c).join(', ')}로 가입했다. (가입 경로 필터와 무관)`;
+$('lg-base').textContent = B; $('lg-target').textContent = T;
+$('d-rev').textContent = `${T} 순매출은 ${B} 대비 +${A.rev_growth_pct}%. 주문 시각 달 기준. (가입 경로 필터와 무관)`;
+
+// ---- 차트 공통 ----
 const valueLabels = {
   id: 'valueLabels',
   afterDatasetsDraw(chart, _, opts) {
@@ -178,32 +217,25 @@ const valueLabels = {
     ctx.save();
     ctx.font = '600 11px -apple-system, "Segoe UI", "Malgun Gothic", sans-serif';
     ctx.fillStyle = css('--text-primary');
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     chart.data.datasets.forEach((ds, i) => {
       const meta = chart.getDatasetMeta(i);
       if (meta.hidden) return;
-      meta.data.forEach((bar, j) => {
-        const v = ds.data[j];
-        if (v == null) return;
-        ctx.fillText(opts.fmt(v), bar.x, bar.y - 3);
-      });
+      meta.data.forEach((bar, j) => { const v = ds.data[j]; if (v != null) ctx.fillText(opts.fmt(v), bar.x, bar.y - 3); });
     });
     ctx.restore();
   }
 };
 Chart.register(valueLabels);
 
-function baseOptions(yFmt, extra = {}) {
+function opts(yFmt, extra = {}) {
   return {
     responsive: true, maintainAspectRatio: false, animation: false,
     interaction: { mode: 'index', intersect: false },
     layout: { padding: { top: 18 } },
-    plugins: {
-      legend: { display: false },
-      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y == null ? '–' : yFmt(c.parsed.y)}` } },
-      ...extra.plugins,
-    },
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y == null ? '–' : (extra.tip || yFmt)(c.parsed.y)}` } },
+      valueLabels: extra.labels || { on: false } },
     scales: {
       x: { grid: { display: false }, ticks: { color: css('--text-secondary') }, border: { color: css('--border') }, stacked: !!extra.stacked },
       y: { beginAtZero: true, grid: { color: css('--grid') }, border: { display: false }, stacked: !!extra.stacked,
@@ -215,130 +247,84 @@ const bar = (label, data, color, extra = {}) => ({
   label, data, backgroundColor: color, borderColor: css('--surface'), borderWidth: 1,
   borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom', maxBarThickness: 36, ...extra,
 });
+const axisWon = v => v >= 1e8 ? v / 1e8 + '억' : v >= 1e4 ? v / 1e4 + '만' : v;   // 축 눈금 표기만
+const labelWon = v => (v / 1e4).toLocaleString('ko-KR', { maximumFractionDigits: 0 }) + '만'; // 막대 위 표기 (정확한 값은 툴팁)
 
+// ---- 필터에 따라 바뀌는 부분 ----
 let charts = {};
 function render() {
-  const ch = sel.value;
-  const rows = ch === 'all' ? DATA.cells : pick(DATA.cells, r => r.channel === ch);
-  const by = (cohort, coupon) => pick(rows, r => r.cohort === cohort && (!coupon || r.coupon === coupon));
+  const V = DATA.views[sel.value];
+  const k = V.kpi;
+  const note = (s, withDiff) => `${withDiff && s.diff_pp != null ? `${B} 대비 <span class="${s.diff_pp <= -2 ? 'down' : 'flat'}">${fmtPp(s.diff_pp)}</span> · ` : ''}${fmtN(s.n)}명 중 ${fmtN(s.rep)}명`;
+  $('kl-base').textContent = `${B} 첫구매 고객 재구매율`;
+  $('kl-target').textContent = `${T} 첫구매 고객 재구매율`;
+  $('kl-nocoupon').textContent = `${T} · 쿠폰 없음`;
+  $('kl-coupon').textContent = `${T} · ${C} 쿠폰`;
+  $('k-base').textContent = fmtPct(k.base.rate); $('kn-base').innerHTML = note(k.base, false);
+  $('k-target').textContent = fmtPct(k.target.rate); $('kn-target').innerHTML = note(k.target, true);
+  $('k-nocoupon').textContent = fmtPct(k.nocoupon.rate); $('kn-nocoupon').innerHTML = note(k.nocoupon, true);
+  $('k-coupon').textContent = fmtPct(k.coupon.rate);
+  $('kn-coupon').innerHTML = k.coupon.n ? note(k.coupon, true) : '이 가입 경로에는 쿠폰 고객 없음';
 
-  // KPI
-  const aug = by('2026-08'), sep = by('2026-09'), nc = by('2026-09', '쿠폰 없음'), cp = by('2026-09', 'FALL_FIRST');
-  const rAug = pct(sum(aug, 'rep'), sum(aug, 'n')), rSep = pct(sum(sep, 'rep'), sum(sep, 'n'));
-  const rNc = pct(sum(nc, 'rep'), sum(nc, 'n')), rCp = pct(sum(cp, 'rep'), sum(cp, 'n'));
-  const diff = (a, b) => a == null || b == null ? '' : `8월 대비 <span class="${a - b <= -2 ? 'down' : 'flat'}">${a - b >= 0 ? '+' : ''}${(a - b).toFixed(1)}%p</span> · `;
-  document.getElementById('k-aug').textContent = fmtPct(rAug);
-  document.getElementById('k-aug-n').innerHTML = `${fmtN(sum(aug, 'n'))}명 중 ${fmtN(sum(aug, 'rep'))}명`;
-  document.getElementById('k-sep').textContent = fmtPct(rSep);
-  document.getElementById('k-sep-n').innerHTML = diff(rSep, rAug) + `${fmtN(sum(sep, 'n'))}명 중 ${fmtN(sum(sep, 'rep'))}명`;
-  document.getElementById('k-nc').textContent = fmtPct(rNc);
-  document.getElementById('k-nc-n').innerHTML = diff(rNc, rAug) + `${fmtN(sum(nc, 'n'))}명`;
-  document.getElementById('k-cp').textContent = fmtPct(rCp);
-  document.getElementById('k-cp-n').innerHTML = sum(cp, 'n') ? diff(rCp, rAug) + `${fmtN(sum(cp, 'n'))}명` : '이 가입 경로에는 쿠폰 고객 없음';
-
-  // 차트 1: 재구매율
-  const rate = (cohort, coupon) => { const r = by(cohort, coupon); return sum(r, 'n') ? +pct(sum(r, 'rep'), sum(r, 'n')).toFixed(1) : null; };
-  const labels = cohorts.map(monthLabel);
+  const labels = V.by_cohort.map(r => mon(r.cohort));
   const d1 = [
-    bar('전체', cohorts.map(c => rate(c)), css('--s-total')),
-    bar('FALL_FIRST', cohorts.map(c => rate(c, 'FALL_FIRST')), css('--s-coupon')),
-    bar('쿠폰 없음', cohorts.map(c => rate(c, '쿠폰 없음')), css('--s-nocoupon')),
+    bar('전체', V.by_cohort.map(r => r.total.rate), css('--s-total')),
+    bar(C, V.by_cohort.map(r => r[C].rate), css('--s-coupon')),
+    bar('쿠폰 없음', V.by_cohort.map(r => r['쿠폰 없음'].rate), css('--s-nocoupon')),
   ];
-  // 차트 2: 고객 수
-  const cnt = (cohort, coupon) => sum(by(cohort, coupon), 'n');
   const d2 = [
-    bar('쿠폰 없음', cohorts.map(c => cnt(c, '쿠폰 없음')), css('--s-nocoupon'), { borderRadius: 0 }),
-    bar('FALL_FIRST', cohorts.map(c => cnt(c, 'FALL_FIRST') || null), css('--s-coupon')),
+    bar('쿠폰 없음', V.by_cohort.map(r => r['쿠폰 없음'].n), css('--s-nocoupon'), { borderRadius: 0 }),
+    bar(C, V.by_cohort.map(r => r[C].n || null), css('--s-coupon')),
   ];
+  if (charts.rate) { charts.rate.destroy(); charts.count.destroy(); }
+  charts.rate = new Chart($('c-rate'), { type: 'bar', data: { labels, datasets: d1 },
+    options: opts(fmtPct, { max: 35, labels: { on: true, fmt: v => v.toFixed(1) } }) });
+  charts.count = new Chart($('c-count'), { type: 'bar', data: { labels, datasets: d2 },
+    options: opts(v => fmtN(v) + '명', { stacked: true }) });
 
-  if (charts.rate) {
-    charts.rate.data.datasets.forEach((ds, i) => ds.data = d1[i].data); charts.rate.update('none');
-    charts.count.data.datasets.forEach((ds, i) => ds.data = d2[i].data); charts.count.update('none');
-  } else {
-    charts.rate = new Chart(document.getElementById('c-rate'), {
-      type: 'bar', data: { labels, datasets: d1 },
-      options: baseOptions(fmtPct, { max: 35, plugins: { valueLabels: { on: true, fmt: v => v.toFixed(1) } } }),
-    });
-    charts.count = new Chart(document.getElementById('c-count'), {
-      type: 'bar', data: { labels, datasets: d2 },
-      options: baseOptions(v => fmtN(v) + '명', { stacked: true }),
-    });
-  }
-
-  // 표
-  renderTable(rows);
+  renderTable(V.table);
 }
 
-// 차트 3: 가입 경로별 8월 vs 9월 (필터 무관)
-function channelChart() {
-  const rateCh = (cohort, chn) => { const r = pick(DATA.cells, x => x.cohort === cohort && x.channel === chn); return sum(r, 'n') ? +pct(sum(r, 'rep'), sum(r, 'n')).toFixed(1) : null; };
-  charts.channel = new Chart(document.getElementById('c-channel'), {
-    type: 'bar',
-    data: { labels: channels.map(c => channelKo[c] || c), datasets: [
-      bar('8월', channels.map(c => rateCh('2026-08', c)), css('--m-aug')),
-      bar('9월', channels.map(c => rateCh('2026-09', c)), css('--m-sep')),
-    ] },
-    options: baseOptions(fmtPct, { max: 45, plugins: { valueLabels: { on: true, fmt: v => v.toFixed(1) } } }),
-  });
-}
+// ---- 필터와 무관한 차트 ----
+new Chart($('c-channel'), { type: 'bar',
+  data: { labels: DATA.channel_rates.map(c => channelKo[c.channel] || c.channel), datasets: [
+    bar(B, DATA.channel_rates.map(c => c.base), css('--m-aug')),
+    bar(T, DATA.channel_rates.map(c => c.target), css('--m-sep')),
+  ] },
+  options: opts(fmtPct, { max: 45, labels: { on: true, fmt: v => v.toFixed(1) } }) });
+new Chart($('c-rev'), { type: 'bar',
+  data: { labels: DATA.revenue.map(r => mon(r.month)), datasets: [bar('순매출', DATA.revenue.map(r => r.revenue), css('--s-total'))] },
+  options: opts(axisWon, { tip: fmtWon, labels: { on: true, fmt: labelWon } }) });
 
-// 차트 4: 월별 순매출 (필터 무관)
-function revenueChart() {
-  const ds = bar('순매출', DATA.revenue.map(r => r.revenue), css('--s-total'));
-  charts.rev = new Chart(document.getElementById('c-rev'), {
-    type: 'bar', data: { labels: DATA.revenue.map(r => monthLabel(r.month)), datasets: [ds] },
-    options: baseOptions(v => fmtWon(v) + '원', { plugins: { valueLabels: { on: true, fmt: v => fmtWon(v) } } }),
-  });
-}
-
+// ---- 표 ----
 let sortKey = 'cohort', sortDir = 1;
 function renderTable(rows) {
-  const groups = {};
-  rows.forEach(r => {
-    const k = r.cohort + '|' + r.coupon;
-    groups[k] = groups[k] || { cohort: r.cohort, coupon: r.coupon, n: 0, rep: 0, rep_rev: 0, first_amt: 0 };
-    ['n', 'rep', 'rep_rev', 'first_amt'].forEach(f => groups[k][f] += r[f]);
-  });
-  const list = Object.values(groups).map(g => ({ ...g, rate: pct(g.rep, g.n), revPer: g.rep_rev / g.n, firstAvg: g.first_amt / g.n }));
-  list.sort((a, b) => (a[sortKey] < b[sortKey] ? -1 : a[sortKey] > b[sortKey] ? 1 : 0) * sortDir || (a.coupon < b.coupon ? -1 : 1));
+  const list = [...rows].sort((a, b) => (a[sortKey] < b[sortKey] ? -1 : a[sortKey] > b[sortKey] ? 1 : 0) * sortDir || (a.coupon < b.coupon ? -1 : 1));
   const cols = [
-    ['cohort', '첫구매 달', r => monthLabel(r.cohort)], ['coupon', '첫 주문 쿠폰', r => r.coupon],
+    ['cohort', '첫구매 달', r => mon(r.cohort)], ['coupon', '첫 주문 쿠폰', r => r.coupon],
     ['n', '고객 수', r => fmtN(r.n)], ['rep', '30일 재구매 고객', r => fmtN(r.rep)], ['rate', '재구매율', r => fmtPct(r.rate)],
-    ['firstAvg', '첫 주문 평균 금액', r => fmtN(Math.round(r.firstAvg)) + '원'], ['revPer', '30일 재구매 매출/고객', r => fmtN(Math.round(r.revPer)) + '원'],
+    ['first_median', '첫 주문 금액 중앙값', r => fmtWon(r.first_median)], ['rep_rev_per', '30일 재구매 매출/고객', r => fmtWon(r.rep_rev_per)],
   ];
-  const tbl = document.getElementById('tbl');
-  tbl.innerHTML = '<thead><tr>' + cols.map(([k, l]) => `<th data-k="${k}">${l}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead>'
+  const tbl = $('tbl');
+  tbl.innerHTML = '<thead><tr>' + cols.map(([key, l]) => `<th data-k="${key}">${l}${sortKey === key ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead>'
     + '<tbody>' + list.map(r => '<tr>' + cols.map(([, , f]) => `<td>${f(r)}</td>`).join('') + '</tr>').join('') + '</tbody>';
   tbl.querySelectorAll('th').forEach(th => th.onclick = () => {
-    const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; render();
+    const key = th.dataset.k; sortDir = sortKey === key ? -sortDir : 1; sortKey = key; renderTable(rows);
   });
 }
 
-// 머리말, 결론, 주석 (전체 기준 숫자로 채움)
-(function header() {
-  const m = DATA.meta;
-  const all = (cohort, coupon) => pick(DATA.cells, r => r.cohort === cohort && (!coupon || r.coupon === coupon));
-  const r = rows => pct(sum(rows, 'rep'), sum(rows, 'n'));
-  const aug = all('2026-08'), sep = all('2026-09'), cp = all('2026-09', 'FALL_FIRST'), nc = all('2026-09', '쿠폰 없음');
-  document.getElementById('sub').textContent = `데이터 ${m.period} · 공식 정의 기준(고객 = 회원, 유효 주문만) · 생성 ${m.generated}`;
-  document.getElementById('callout').innerHTML =
-    `9월 첫구매 고객의 30일 재구매율은 <b>${fmtPct(r(sep))}</b>로 8월(${fmtPct(r(aug))})보다 낮다. ` +
-    `하지만 쿠폰 없이 온 9월 고객은 <b>${fmtPct(r(nc))}</b>로 8월과 비슷하고, ` +
-    `<b>FALL_FIRST 쿠폰 고객(${fmtN(sum(cp, 'n'))}명)이 ${fmtPct(r(cp))}</b>로 평균을 끌어내렸다. ` +
-    `캠페인 지속 여부는 쿠폰 할인액·광고비를 확인한 뒤 결정해야 한다.`;
-  const ex = m.excluded;
-  document.getElementById('notes').innerHTML = [
-    `원본 주문 ${fmtN(m.raw_orders)}건 중 유효 주문 ${fmtN(m.valid_orders)}건만 사용 (취소 ${fmtN(ex['canceled'])}건, 취소 전표가 상쇄한 원 주문 ${fmtN(ex['상쇄된 원 주문'])}건 제외).`,
-    `30일 재구매 = 첫 유효 주문 시각 이후 30일 안에 유효 주문 1건 이상. 30일 관찰이 끝나지 않은 코호트(${m.incomplete.map(monthLabel).join(', ')})는 뺐다.`,
-    `6월 코호트에는 6월 이전에 구매한 적 있는 고객이 섞여 있을 수 있다(데이터가 6월 1일 시작).`,
-    `쿠폰 할인액과 광고비는 데이터에 없어 이익은 계산하지 않았다. 계산: analysis/cohort_retention.py, analysis/build_dashboard.py`,
-  ].map(t => `<li>${t}</li>`).join('');
-})();
+// ---- 주석 ----
+const ex = M.excluded;
+const off = A.offset_orders.map(o => `${o.order_id}(수량 ${fmtN(o.max_qty)}개, ${fmtWon(o.amount)})`).join(', ');
+$('notes').innerHTML = [
+  `원본 주문 ${fmtN(M.raw_orders)}건 중 유효 주문 ${fmtN(M.valid_orders)}건만 사용 (취소 ${fmtN(ex['canceled'])}건, 취소 전표가 상쇄한 원 주문 ${fmtN(ex['상쇄된 원 주문'])}건${off ? ' ' + off : ''} 제외).`,
+  `30일 재구매 = 첫 유효 주문 시각 이후 30일 안에 유효 주문 1건 이상. 30일 관찰이 끝나지 않은 코호트(${M.incomplete_cohorts.map(mon).join(', ')})는 뺐다. ${C}는 ${A.campaign_last_date}까지 쓰였고, 빠진 코호트의 쿠폰 첫구매 고객은 ${fmtN(A.campaign_first_buyers_incomplete)}명이다.`,
+  `첫 코호트(${mon(M.complete_cohorts[0])})에는 데이터 시작 전에 구매한 적 있는 고객이 섞여 있을 수 있다.`,
+  `쿠폰 할인액과 광고비는 데이터에 없어 이익은 계산하지 않았다. 모든 숫자: analysis/cohort_retention.py (대시보드 생성: analysis/build_dashboard.py)`,
+].map(t => `<li>${t}</li>`).join('');
 
 sel.onchange = render;
 render();
-channelChart();
-revenueChart();
 </script>
 </body>
 </html>
