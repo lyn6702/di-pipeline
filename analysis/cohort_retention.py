@@ -163,7 +163,26 @@ def compute():
         "offset_orders": [{"order_id": o, "amount": int(amounts.get(o, 0)),
                            "max_qty": int(items.loc[items["order_id"] == o, "qty"].max())} for o in offset_ids],
     }
-    answer["dropped"] = answer["drop_pp"] >= 2 and answer["p_target_vs_base"] < 0.05
+    # 매출 쪽 근거: 9월 매출 증가 중 쿠폰 주문 몫, 고객 1명이 30일 동안 낸 매출(첫 주문 + 재구매)
+    tgt_orders = v[v["month"] == TARGET]
+    camp_rev = int(tgt_orders.loc[tgt_orders["campaign_code"] == CAMPAIGN, "amount"].sum())
+    t_cp = comp[(comp["cohort"] == TARGET) & (comp["coupon"] == CAMPAIGN)]
+    t_nc = comp[(comp["cohort"] == TARGET) & (comp["coupon"] == "쿠폰 없음")]
+    value30 = lambda d: round((d["first_amount"] + d["rep_rev"]).mean())
+    answer.update({
+        "rev_increase": rev_m[TARGET] - rev_m[BASE],
+        "target_campaign_rev": camp_rev,
+        "target_campaign_rev_share_pct": round(camp_rev / rev_m[TARGET] * 100),
+        "target_campaign_rev_share_of_increase_pct": round(camp_rev / (rev_m[TARGET] - rev_m[BASE]) * 100),
+        "target_noncampaign_rev": rev_m[TARGET] - camp_rev,
+        "coupon_first_rev_total": int(t_cp["first_amount"].sum()),
+        "coupon_rep_rev_total": int(t_cp["rep_rev"].sum()),
+        "coupon_rep_share_of_value_pct": round(t_cp["rep_rev"].sum() / (t_cp["first_amount"] + t_cp["rep_rev"]).sum() * 100),
+        "nocoupon_rep_share_of_value_pct": round(t_nc["rep_rev"].sum() / (t_nc["first_amount"] + t_nc["rep_rev"]).sum() * 100),
+        "value30_per_coupon": value30(t_cp), "value30_per_nocoupon": value30(t_nc),
+        "value30_gap": value30(t_nc) - value30(t_cp),
+    })
+    answer["dropped"] =answer["drop_pp"] >= 2 and answer["p_target_vs_base"] < 0.05
     answer["coupon_driven"] = (answer["dropped"] and answer["p_nocoupon_vs_base"] >= 0.05
                                and cp["rate"] is not None and cp["rate"] < nc["rate"] - 10)
 
@@ -224,6 +243,17 @@ def report(r):
     for x in r["revenue"]:
         print(f"  {x['month']}: {x['revenue']:,}원 ({x['orders']:,}건)")
     print(f"  {m['target']} 순매출은 {m['base']} 대비 +{a['rev_growth_pct']}%")
+
+    print(f"\n[5b] {m['target']} 매출 증가와 {m['campaign']}")
+    print(f"  {m['base']} -> {m['target']} 순매출 증가 {a['rev_increase']:,}원")
+    print(f"  그중 {m['campaign']} 주문 매출 {a['target_campaign_rev']:,}원 = {m['target']} 순매출의 {a['target_campaign_rev_share_pct']}%, "
+          f"증가분의 {a['target_campaign_rev_share_of_increase_pct']}%")
+    print(f"  {m['campaign']} 외 주문 매출 {a['target_noncampaign_rev']:,}원 (vs {m['base']} {a['rev_base']:,}원)")
+    print(f"  {m['target']} 쿠폰 고객 {a['coupon_n']:,}명: 첫 주문 매출 합 {a['coupon_first_rev_total']:,}원, "
+          f"30일 재구매 매출 합 {a['coupon_rep_rev_total']:,}원 (30일 매출 중 재구매 비중 {a['coupon_rep_share_of_value_pct']}%)")
+    print(f"  쿠폰 없는 고객의 30일 매출 중 재구매 비중 {a['nocoupon_rep_share_of_value_pct']}%")
+    print(f"  고객 1명당 30일 매출(첫 주문+재구매): 쿠폰 {a['value30_per_coupon']:,}원 / 쿠폰 없음 {a['value30_per_nocoupon']:,}원 "
+          f"(차이 {a['value30_gap']:,}원)")
 
     print(f"\n[6] {m['campaign']} 마지막 사용일 {a['campaign_last_date']}, "
           f"관찰 미완료 코호트의 {m['campaign']} 첫구매 고객 {a['campaign_first_buyers_incomplete']}명")
