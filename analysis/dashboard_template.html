@@ -17,8 +17,8 @@
   --s-total: #257de0;     /* 전체 */
   --s-coupon: #f47230;    /* FALL_FIRST */
   --s-nocoupon: #00b894;  /* 쿠폰 없음 */
-  --m-aug: #84b9f3;       /* 8월 (순서형 밝은 단계) */
-  --m-sep: #1b64be;       /* 9월 (순서형 진한 단계) */
+  --m-aug: #84b9f3;       /* 기준 달 (순서형 밝은 단계) */
+  --m-sep: #1b64be;       /* 비교 달 (순서형 진한 단계) */
   --callout-bg: #fff4ec;
   --callout-border: #f47230;
   --good: #006c10;
@@ -178,35 +178,47 @@ document.querySelectorAll('.camp').forEach(e => e.textContent = C);
 const sel = $('f-channel');
 Object.keys(DATA.views).filter(k => k !== 'all').forEach(ch => sel.add(new Option(channelKo[ch] || ch, ch)));
 
-// ---- 머리말과 질문-답 ----
-$('headline').textContent = A.coupon_driven
-  ? `${T} 재구매 하락은 쿠폰 고객 때문 — ${C}를 지금 형태로 계속하지 말 것`
-  : `${T} 첫구매 고객 30일 재구매: 결론을 다시 확인해야 함`;
-$('sub').textContent = `데이터 ${M.period} · 공식 정의 기준(고객 = 회원, 유효 주문만) · 생성 ${M.generated}`;
+// ---- 머리말과 질문-답 (문장 방향은 compute()의 판정 direction / mix_driven / campaign_weak를 따른다) ----
+const chs = list => list.map(c => channelKo[c] || c).join(', ');
+const pTxt = p => p == null ? '' : `${p < 0.05 ? '우연으로 보기 어려운 차이' : '우연일 수 있는 차이'}(${fmtP(p)})`;
+const D = A.direction;   // 'down' | 'up' | 'flat'
+const moved = D === 'down' ? '내려갔' : '올라갔';
+$('headline').textContent =
+  A.mix_driven && D === 'down' ? `${T} 재구매 하락은 쿠폰 고객 때문 — ${C}를 지금 형태로 계속하지 말 것`
+  : A.mix_driven && D === 'up' ? `${T} 재구매는 ${B}보다 높다 — ${C} 쿠폰 고객이 줄어든 덕분, 쿠폰 고객은 여전히 다시 안 산다`
+  : D === 'flat' ? `${T}과 ${B} 첫구매 고객의 30일 재구매는 뚜렷한 차이가 없다`
+  : `${T} 첫구매 고객 30일 재구매가 ${B}보다 ${D === 'down' ? '낮다' : '높다'} — 원인은 아래에서 확인`;
+$('sub').textContent = `데이터 ${M.period} · 비교 ${B} vs ${T}(30일 관찰이 끝난 마지막 두 달) · 공식 정의 기준(고객 = 회원, 유효 주문만) · 생성 ${M.generated}`;
+const watch = A.watch_channels.map(c =>
+  `${channelKo[c.channel] || c.channel}의 쿠폰 없는 고객이 캠페인 전(${mon(A.pre_campaign_cohorts[0])}~${mon(A.pre_campaign_cohorts.at(-1))}) ${fmtPct(c.pre_nocoupon)} → ${T} ${fmtPct(c.target_nocoupon)}(${fmtP(c.p_nocoupon_vs_pre)})`).join('; ');
 const qa = [
-  ['정말 덜 하나요?',
-   A.dropped ? `<b>네.</b> 30일 재구매율이 ${B} ${fmtPct(A.base_rate)} → ${T} <b>${fmtPct(A.target_rate)}</b>로 ${A.drop_pp.toFixed(1)}%p 낮습니다.`
-             : `<b>뚜렷한 차이는 없습니다.</b> ${B} ${fmtPct(A.base_rate)}, ${T} ${fmtPct(A.target_rate)}.`,
-   `${A.p_target_vs_base < 0.05 ? '우연으로 보기 어려운 차이입니다' : '우연일 수 있는 차이입니다'}(${fmtP(A.p_target_vs_base)}).`],
+  [`${T} 고객은 ${B} 고객보다 재구매를 덜 하나요?`,
+   D === 'down' ? `<b>네, 덜 합니다.</b> 30일 재구매율이 ${B} ${fmtPct(A.base_rate)} → ${T} <b>${fmtPct(A.target_rate)}</b>로 ${Math.abs(A.change_pp).toFixed(1)}%p 낮습니다.`
+   : D === 'up' ? `<b>아니요, 더 합니다.</b> 30일 재구매율이 ${B} ${fmtPct(A.base_rate)} → ${T} <b>${fmtPct(A.target_rate)}</b>로 ${A.change_pp.toFixed(1)}%p 높습니다.`
+   : `<b>뚜렷한 차이는 없습니다.</b> ${B} ${fmtPct(A.base_rate)}, ${T} ${fmtPct(A.target_rate)}.`,
+   `${pTxt(A.p_target_vs_base)}입니다. 고객 수 ${B} ${fmtN(A.base_n)}명, ${T} ${fmtN(A.target_n)}명.`],
   ['왜 그런가요?',
-   A.coupon_driven ? `<b>${C} 쿠폰으로 온 고객이 재구매를 거의 안 해서</b>입니다(${fmtPct(A.coupon_rate)}). 쿠폰 없이 온 ${T} 고객은 ${fmtPct(A.nocoupon_rate)}로 ${B}과 차이가 없습니다(${fmtP(A.p_nocoupon_vs_base)}).`
-                   : `쿠폰 고객 ${fmtPct(A.coupon_rate)}, 쿠폰 없는 고객 ${fmtPct(A.nocoupon_rate)}. 아래 차트로 원인을 다시 확인해야 합니다.`,
-   `${T} 첫구매 고객 ${fmtN(A.target_n)}명 중 ${A.coupon_share_pct}%가 쿠폰 고객이고, 가입 경로는 ${A.coupon_channels.map(c => channelKo[c] || c).join(', ')}입니다.`],
+   A.mix_driven
+     ? `<b>${C} 쿠폰 고객 비중이 ${B} ${A.base_coupon_share_pct}% → ${T} ${A.coupon_share_pct}%로 바뀌어 평균이 ${moved}습니다.</b> 쿠폰 고객 재구매율은 ${T}에도 ${fmtPct(A.coupon_rate)}로 낮고, 쿠폰 없이 온 고객끼리는 ${B} ${fmtPct(A.base_nocoupon_rate)} → ${T} ${fmtPct(A.nocoupon_rate)}로 ${pTxt(A.p_nocoupon_vs_base_nocoupon)}입니다.`
+     : `쿠폰 고객 ${fmtPct(A.coupon_rate)}, 쿠폰 없는 고객 ${fmtPct(A.nocoupon_rate)}(${B} 쿠폰 없는 고객 ${fmtPct(A.base_nocoupon_rate)}, ${fmtP(A.p_nocoupon_vs_base_nocoupon)}). 쿠폰 비중만으로는 설명되지 않아 아래 차트로 원인을 다시 확인해야 합니다.`,
+   `${T} 첫구매 고객 ${fmtN(A.target_n)}명 중 쿠폰 고객은 ${fmtN(A.coupon_n)}명(${A.coupon_share_pct}%)${A.coupon_n ? `, 가입 경로는 ${chs(A.coupon_channels)}` : ''}입니다.`
+     + (watch ? ` <b>지켜볼 점</b>: ${watch}. 여러 경로를 함께 본 결과라 한 번 더 확인이 필요합니다.` : '')],
   ['캠페인을 계속할까요?',
-   A.coupon_driven ? `<b>지금 형태로는 중단을 권합니다.</b> 쿠폰 고객 10명 중 ${A.coupon_not_rep_of_10}명은 30일 안에 다시 사지 않았고, 1명당 30일 재구매 매출은 쿠폰 없는 고객의 ${A.rep_rev_ratio_pct}%(${fmtWon(A.rep_rev_per_coupon)} vs ${fmtWon(A.rep_rev_per_nocoupon)})입니다.`
-                   : `<b>판단 보류.</b> 1명당 30일 재구매 매출: 쿠폰 고객 ${fmtWon(A.rep_rev_per_coupon)}, 쿠폰 없는 고객 ${fmtWon(A.rep_rev_per_nocoupon)}.`,
-   `다시 하려면 "고객 1명 확보 비용(쿠폰 할인 + 광고비) &lt; 첫 주문(중앙값 ${fmtWon(A.first_median_coupon)})과 재구매에서 남는 이익"이 재무팀 숫자로 확인될 때만, 두 번째 구매 혜택을 붙여 작게 시험하세요. 할인액·광고비는 이 데이터에 없습니다.`],
+   A.campaign_weak
+     ? `<b>지금 형태로는 중단을 권합니다.</b> 지금까지의 쿠폰 고객 ${fmtN(A.campaign_n)}명(${A.campaign_cohorts.map(mon).join('·')} 첫구매) 10명 중 ${A.campaign_not_rep_of_10}명은 30일 안에 다시 사지 않았고(${fmtPct(A.campaign_rate)}), 1명당 30일 재구매 매출은 같은 달 쿠폰 없는 고객의 ${A.campaign_rep_rev_ratio_pct}%(${fmtWon(A.campaign_rep_rev_per)} vs ${fmtWon(A.campaign_nocoupon_rep_rev_per)})입니다.`
+     : `<b>판단 보류.</b> 쿠폰 고객 ${fmtPct(A.campaign_rate)}, 같은 달 쿠폰 없는 고객 ${fmtPct(A.campaign_nocoupon_rate)}. 1명당 30일 재구매 매출 ${fmtWon(A.campaign_rep_rev_per)} vs ${fmtWon(A.campaign_nocoupon_rep_rev_per)}.`,
+   `${C} 쿠폰은 ${A.campaign_last_date} 이후 쓰이지 않았습니다. 다시 하려면 "고객 1명 확보 비용(쿠폰 할인 + 광고비) &lt; 첫 주문(중앙값 ${fmtWon(A.campaign_first_median)})과 재구매에서 남는 이익"이 재무팀 숫자로 확인될 때만, 두 번째 구매 혜택을 붙여 작게 시험하세요. 할인액·광고비는 이 데이터에 없습니다.`],
 ];
 $('qa').innerHTML = qa.map(([q, a, why]) =>
   `<div class="qa-row"><div class="qa-q">${q}</div><div class="qa-a">${a}<span class="why">${why}</span></div></div>`).join('');
 
 // ---- 차트 설명 (숫자는 compute() 결과) ----
-$('d-rate').textContent = `쿠폰 없이 온 ${T} 고객(${fmtPct(A.nocoupon_rate)})은 ${B}(${fmtPct(A.base_rate)})과 비슷하다. ${T} 평균을 내린 것은 쿠폰 고객(${fmtPct(A.coupon_rate)})이다.`;
-$('d-count').textContent = `${T} 첫구매 고객 ${fmtN(A.target_n)}명 중 ${A.coupon_share_pct}%(${fmtN(A.coupon_n)}명)가 쿠폰 고객이다.`;
+$('d-rate').textContent = `쿠폰 없이 온 고객: ${B} ${fmtPct(A.base_nocoupon_rate)}, ${T} ${fmtPct(A.nocoupon_rate)}. ${C} 쿠폰 고객: ${T} ${fmtPct(A.coupon_rate)}. 30일 관찰이 끝난 달만 표시.`;
+$('d-count').textContent = `쿠폰 고객 비중: ${B} ${A.base_coupon_share_pct}%, ${T} ${A.coupon_share_pct}%(${fmtN(A.target_n)}명 중 ${fmtN(A.coupon_n)}명).`;
 $('h-channel').textContent = `가입 경로별 30일 재구매율 (${B} vs ${T})`;
-$('d-channel').textContent = `쿠폰 고객은 모두 ${A.coupon_channels.map(c => channelKo[c] || c).join(', ')}로 가입했다. (가입 경로 필터와 무관)`;
+$('d-channel').textContent = `쿠폰 고객은 모두 ${chs(A.campaign_channels)}로 가입했다. 경로별 고객 수와 p값은 표 대신 analysis/cohort_retention.py [3]에 있다. (가입 경로 필터와 무관)`;
 $('lg-base').textContent = B; $('lg-target').textContent = T;
-$('d-rev').textContent = `${T} 순매출은 ${B} 대비 +${A.rev_growth_pct}%. 주문 시각 달 기준. (가입 경로 필터와 무관)`;
+$('d-rev').textContent = `${T} 순매출은 ${B} 대비 ${A.rev_growth_pct >= 0 ? '+' : ''}${A.rev_growth_pct}%. 주문 시각 달 기준. (가입 경로 필터와 무관)`;
 
 // ---- 차트 공통 ----
 const valueLabels = {
@@ -255,7 +267,7 @@ let charts = {};
 function render() {
   const V = DATA.views[sel.value];
   const k = V.kpi;
-  const note = (s, withDiff) => `${withDiff && s.diff_pp != null ? `${B} 대비 <span class="${s.diff_pp <= -2 ? 'down' : 'flat'}">${fmtPp(s.diff_pp)}</span> · ` : ''}${fmtN(s.n)}명 중 ${fmtN(s.rep)}명`;
+  const note = (s, withDiff) => `${withDiff && s.diff_pp != null ? `${B} ${s.ref === '전체' ? '' : s.ref + ' '}대비 <span class="${s.diff_pp <= -2 ? 'down' : 'flat'}">${fmtPp(s.diff_pp)}</span> · ` : ''}${fmtN(s.n)}명 중 ${fmtN(s.rep)}명`;
   $('kl-base').textContent = `${B} 첫구매 고객 재구매율`;
   $('kl-target').textContent = `${T} 첫구매 고객 재구매율`;
   $('kl-nocoupon').textContent = `${T} · 쿠폰 없음`;
